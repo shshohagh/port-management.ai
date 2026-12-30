@@ -1,0 +1,413 @@
+{
+  "entities": {
+    "AdminDoc": {
+      "title": "Administrator Record",
+      "description": "Trusted marker document granting administrator RBAC privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Non-PII workspace profile for an authenticated ERP user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Admin", "Manager", "Supervisor", "Operator"]
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "branch", "department", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private Contact Info",
+      "description": "Isolated PII document storing email and phone details for the owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "UserDashboardLayout": {
+      "title": "User Dashboard Layout",
+      "description": "Saved per-user widget layout, visibility, minimized state, and chart type preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "layoutPreset": {
+          "type": "string",
+          "enum": ["reference", "wide-table", "balanced-grid"]
+        },
+        "widgetOrder": {
+          "type": "array",
+          "description": "Ordered list of up to 10 dashboard widget IDs"
+        },
+        "hiddenWidgets": {
+          "type": "array",
+          "description": "List of hidden widget IDs"
+        },
+        "minimizedWidgets": {
+          "type": "array",
+          "description": "List of minimized widget IDs"
+        },
+        "chartTypes": {
+          "type": "object",
+          "description": "Map of widgetId to active chart mode"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "layoutPreset", "widgetOrder", "hiddenWidgets", "minimizedWidgets", "chartTypes", "updatedAt"]
+    },
+    "BreakdownRecord": {
+      "title": "Equipment Breakdown Record",
+      "description": "Inspection breakdown record tracked by unit, branch, status, and root cause.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "division": {
+          "type": "string",
+          "enum": ["Production", "Operation", "Structure", "Sanitary"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Opened", "Breakdown", "Standby", "Closed"]
+        },
+        "cause": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "inspectionDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "unit", "branch", "category", "division", "status", "cause", "inspectionDate", "severity", "createdAt", "updatedAt"]
+    },
+    "WorkOrder": {
+      "title": "Maintenance Work Order",
+      "description": "Corrective or preventive maintenance work order linked to port equipment.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Urgent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "In Progress", "Waiting Parts", "Completed"]
+        },
+        "assignedTo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "code", "unit", "branch", "title", "priority", "status", "assignedTo", "dueDate", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "System Notification",
+      "description": "Per-user ERP alert and inspection notification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "type": {
+          "type": "string",
+          "enum": ["alert", "info", "success", "warning"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "title", "message", "type", "read", "createdAt"]
+    },
+    "InspectionEntry": {
+      "title": "Daily Inspection Entry",
+      "description": "Submitted equipment inspection checklist entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "division": {
+          "type": "string",
+          "enum": ["Production", "Operation", "Structure", "Sanitary"]
+        },
+        "result": {
+          "type": "string",
+          "enum": ["Pass", "Warning", "Fail"]
+        },
+        "cause": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "inspectorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "inspectionDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "score": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "unit", "category", "branch", "division", "result", "cause", "inspectorName", "inspectionDate", "score", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Trusted administrator lookup collection."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Non-PII workspace user profile documents."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII subcollection isolated per user."
+    },
+    "/user_layouts/{userId}": {
+      "schema": { "$ref": "#/entities/UserDashboardLayout" },
+      "description": "Per-user saved dashboard layout and chart preferences."
+    },
+    "/breakdowns/{breakdownId}": {
+      "schema": { "$ref": "#/entities/BreakdownRecord" },
+      "description": "Equipment breakdown records created by authenticated users."
+    },
+    "/work_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/WorkOrder" },
+      "description": "Maintenance work orders owned by authenticated users."
+    },
+    "/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/InspectionEntry" },
+      "description": "Daily equipment inspection entries."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Per-user ERP notifications."
+    }
+  }
+}

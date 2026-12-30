@@ -1,0 +1,6 @@
+{
+  "name": "IPC Enterprise ERP",
+  "description": "Enterprise ERP Inspection Management System for IPC Port Company featuring real-time equipment condition analytics, breakdown tracking, work order management, role-based access control, and Firebase persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
