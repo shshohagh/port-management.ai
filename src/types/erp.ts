@@ -24,7 +24,8 @@ export type WidgetId =
   | 'penyebab-kerusakan'
   | 'kondisi-percabang'
   | 'list-breakdown'
-  | 'kondisi-grup';
+  | 'kondisi-grup'
+  | 'kpi-target';
 
 export type LayoutPreset = 'reference' | 'wide-table' | 'balanced-grid';
 
@@ -65,6 +66,16 @@ export interface GroupConditionStat {
   sbuPeralatan: number;
   masaAnalisa: number;
   colongProduction: number;
+}
+
+export interface MonthlyKpiTarget {
+  id: string;
+  label: string;
+  completed: number;
+  target: number;
+  completionPct: number;
+  targetPct: number;
+  status: 'Achieved' | 'On Track' | 'Watch';
 }
 
 export interface BreakdownRecord {

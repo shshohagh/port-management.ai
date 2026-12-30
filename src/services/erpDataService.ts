@@ -23,6 +23,7 @@ import {
   GroupConditionStat,
   InspectionEntry,
   MessageItem,
+  MonthlyKpiTarget,
   NotificationItem,
   WorkOrderRecord,
 } from '../types/erp';
@@ -69,6 +70,7 @@ export const DEFAULT_LAYOUT: DashboardLayoutConfig = {
     'kondisi-percabang',
     'list-breakdown',
     'kondisi-grup',
+    'kpi-target',
   ],
   hiddenWidgets: [],
   minimizedWidgets: [],
@@ -78,6 +80,7 @@ export const DEFAULT_LAYOUT: DashboardLayoutConfig = {
     'kondisi-percabang': 'bar',
     'list-breakdown': 'table',
     'kondisi-grup': 'bar',
+    'kpi-target': 'horizontal',
   },
 };
 
@@ -598,6 +601,91 @@ export function computeGroupConditionData(filters: DashboardFilters): GroupCondi
   }));
 }
 
+export const INITIAL_MONTHLY_KPI_TARGETS: Omit<MonthlyKpiTarget, 'completionPct' | 'status'>[] = [
+  { id: 'jul', label: 'July 2026', completed: 810, target: 900, targetPct: 92 },
+  { id: 'aug', label: 'August 2026', completed: 845, target: 900, targetPct: 92 },
+  { id: 'sep', label: 'September 2026', completed: 862, target: 900, targetPct: 95 },
+  { id: 'oct', label: 'October 2026', completed: 884, target: 900, targetPct: 95 },
+  { id: 'nov', label: 'November 2026', completed: 892, target: 920, targetPct: 95 },
+  { id: 'dec', label: 'December 2026', completed: 900, target: 920, targetPct: 95 },
+];
+
+export function computeMonthlyKpiTargets(
+  filters: DashboardFilters,
+  mode: 'monthly' | 'branch' = 'monthly'
+): MonthlyKpiTarget[] {
+  if (mode === 'branch') {
+    const branches =
+      filters.branch === 'All'
+        ? BRANCHES
+        : BRANCHES.filter((b) => b.name === filters.branch);
+
+    return branches.map((b) => {
+      const target = b.equipmentCount * 5;
+      const completed = Math.round((target * b.readinessPct) / 100);
+      const completionPct = Number(b.readinessPct.toFixed(1));
+      const targetPct = 92;
+      const status: MonthlyKpiTarget['status'] =
+        completionPct >= targetPct ? 'Achieved' : completionPct >= 89 ? 'On Track' : 'Watch';
+      return {
+        id: b.id,
+        label: b.name,
+        completed,
+        target,
+        completionPct,
+        targetPct,
+        status,
+      };
+    });
+  }
+
+  const branchRatio =
+    filters.branch === 'All'
+      ? 1
+      : (BRANCHES.find((b) => b.name === filters.branch)?.equipmentCount || 150) / 900;
+  const equipRatio = filters.equipment === 'All' ? 1 : 0.14;
+  const readinessDelta =
+    filters.branch === 'All'
+      ? 0
+      : ((BRANCHES.find((b) => b.name === filters.branch)?.readinessPct || 92) - 91.6) * 0.6;
+  const statusDelta = filters.status === 'Breakdown' ? -4.5 : filters.status === 'Opened' ? 1.2 : 0;
+
+  return INITIAL_MONTHLY_KPI_TARGETS.map((m) => {
+    const scaledTarget = Math.max(10, Math.round(m.target * branchRatio * equipRatio));
+    const basePct = (m.completed / m.target) * 100;
+    const adjustedPct = Math.min(100, Math.max(60, Number((basePct + readinessDelta + statusDelta).toFixed(1))));
+    const completed = Math.round((scaledTarget * adjustedPct) / 100);
+    const status: MonthlyKpiTarget['status'] =
+      adjustedPct >= m.targetPct ? 'Achieved' : adjustedPct >= m.targetPct - 4 ? 'On Track' : 'Watch';
+    return {
+      ...m,
+      completed,
+      target: scaledTarget,
+      completionPct: adjustedPct,
+      status,
+    };
+  });
+}
+
+function normalizeLayout(raw: DashboardLayoutConfig): DashboardLayoutConfig {
+  const order = Array.isArray(raw.widgetOrder) ? [...raw.widgetOrder] : [...DEFAULT_LAYOUT.widgetOrder];
+  for (const id of DEFAULT_LAYOUT.widgetOrder) {
+    if (!order.includes(id)) {
+      order.push(id);
+    }
+  }
+  return {
+    layoutPreset: raw.layoutPreset || 'reference',
+    widgetOrder: order,
+    hiddenWidgets: Array.isArray(raw.hiddenWidgets) ? raw.hiddenWidgets : [],
+    minimizedWidgets: Array.isArray(raw.minimizedWidgets) ? raw.minimizedWidgets : [],
+    chartTypes: {
+      ...DEFAULT_LAYOUT.chartTypes,
+      ...(raw.chartTypes || {}),
+    },
+  };
+}
+
 // ------------------------------------------------------------------
 // Local Storage Helpers (used for unauthenticated preview mode)
 // ------------------------------------------------------------------
@@ -628,7 +716,7 @@ export function saveLocal<T>(key: string, value: T): void {
 }
 
 export const localStore = {
-  getLayout: () => loadLocal<DashboardLayoutConfig>(STORAGE_KEYS.LAYOUT, DEFAULT_LAYOUT),
+  getLayout: () => normalizeLayout(loadLocal<DashboardLayoutConfig>(STORAGE_KEYS.LAYOUT, DEFAULT_LAYOUT)),
   setLayout: (layout: DashboardLayoutConfig) => saveLocal(STORAGE_KEYS.LAYOUT, layout),
   getBreakdowns: () => loadLocal<BreakdownRecord[]>(STORAGE_KEYS.BREAKDOWNS, INITIAL_BREAKDOWNS),
   setBreakdowns: (rows: BreakdownRecord[]) => saveLocal(STORAGE_KEYS.BREAKDOWNS, rows),
@@ -649,13 +737,13 @@ export async function fetchUserLayoutFromFirestore(uid: string): Promise<Dashboa
     const snap = await getDoc(doc(db, 'user_layouts', uid));
     if (!snap.exists()) return null;
     const data = snap.data();
-    return {
+    return normalizeLayout({
       layoutPreset: data.layoutPreset || 'reference',
       widgetOrder: Array.isArray(data.widgetOrder) ? data.widgetOrder : DEFAULT_LAYOUT.widgetOrder,
       hiddenWidgets: Array.isArray(data.hiddenWidgets) ? data.hiddenWidgets : [],
       minimizedWidgets: Array.isArray(data.minimizedWidgets) ? data.minimizedWidgets : [],
       chartTypes: data.chartTypes || DEFAULT_LAYOUT.chartTypes,
-    };
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, path);
   }

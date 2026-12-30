@@ -18,6 +18,7 @@ import {
   computeBreakdownCauseData,
   computeGroupConditionData,
   computeInspectionStatusData,
+  computeMonthlyKpiTargets,
   DEFAULT_LAYOUT,
   EQUIPMENT_CATEGORIES,
 } from '../services/erpDataService';
@@ -35,6 +36,7 @@ import {
 import {
   KondisiGrupWidget,
   KondisiPercabangWidget,
+  KpiTargetWidget,
   ListBreakdownWidget,
   PenyebabKerusakanWidget,
   STATUS_BADGE_CLASS,
@@ -116,6 +118,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const breakdownCauseData = useMemo(() => computeBreakdownCauseData(filters), [filters]);
   const branchEquipmentData = useMemo(() => computeBranchEquipmentData(filters), [filters]);
   const groupConditionData = useMemo(() => computeGroupConditionData(filters), [filters]);
+  const kpiMonthlyData = useMemo(() => computeMonthlyKpiTargets(filters, 'monthly'), [filters]);
+  const kpiBranchData = useMemo(() => computeMonthlyKpiTargets(filters, 'branch'), [filters]);
 
   const filteredBreakdowns = useMemo(() => {
     return breakdowns.filter((b) => {
@@ -218,14 +222,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const getWidgetSpanClass = (id: WidgetId): string => {
     if (layout.layoutPreset === 'wide-table') {
-      return id === 'list-breakdown' ? 'lg:col-span-3' : 'lg:col-span-1';
+      return id === 'list-breakdown' || id === 'kpi-target' ? 'lg:col-span-3' : 'lg:col-span-1';
     }
     if (layout.layoutPreset === 'balanced-grid') {
+      if (id === 'kpi-target') return 'lg:col-span-3';
       return id === 'list-breakdown' || id === 'kondisi-percabang'
         ? 'lg:col-span-2'
         : 'lg:col-span-1';
     }
-    // Reference screenshot layout: 3 widgets top row, breakdown table spans 2 cols + group chart 1 col (clean zero-clipping fit)
+    // Reference screenshot layout: 3 widgets top row, breakdown table (2 cols) + group chart (1 col), KPI target bar full width below
+    if (id === 'kpi-target') return 'lg:col-span-3';
     return id === 'list-breakdown' ? 'lg:col-span-2' : 'lg:col-span-1';
   };
 
@@ -278,6 +284,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             chartType={layout.chartTypes[id] || 'bar'}
             onChartTypeChange={(m) => updateChartType(id, m)}
             height={isExpanded ? 420 : 230}
+          />
+        );
+      case 'kpi-target':
+        return (
+          <KpiTargetWidget
+            monthlyData={kpiMonthlyData}
+            branchData={kpiBranchData}
+            chartType={layout.chartTypes[id] || 'horizontal'}
+            onChartTypeChange={(m) => updateChartType(id, m)}
+            height={isExpanded ? 400 : 240}
           />
         );
     }

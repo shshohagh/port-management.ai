@@ -18,6 +18,7 @@ import {
   Plus,
   Search,
   Table2,
+  Target,
   X,
   ArrowUpDown,
   AlignLeft,
@@ -42,6 +43,7 @@ import {
   ChartViewMode,
   EquipmentCategoryStat,
   GroupConditionStat,
+  MonthlyKpiTarget,
   WidgetId,
 } from '../../types/erp';
 
@@ -1077,6 +1079,230 @@ export const KondisiGrupWidget: React.FC<GroupWidgetProps> = ({
   );
 };
 
+// ------------------------------------------------------------------
+// Widget 6: KPI Target Inspeksi Bulanan
+// ------------------------------------------------------------------
+interface KpiTargetWidgetProps {
+  monthlyData: MonthlyKpiTarget[];
+  branchData: MonthlyKpiTarget[];
+  chartType: ChartViewMode;
+  onChartTypeChange: (mode: ChartViewMode) => void;
+  height?: number;
+}
+
+export const KpiTargetWidget: React.FC<KpiTargetWidgetProps> = ({
+  monthlyData,
+  branchData,
+  chartType,
+  onChartTypeChange,
+  height = 220,
+}) => {
+  const [measure, setMeasure] = useState<'monthly' | 'branch'>('monthly');
+  const rows = measure === 'monthly' ? monthlyData : branchData;
+
+  const avgCompletion = useMemo(() => {
+    if (rows.length === 0) return 0;
+    const sum = rows.reduce((acc, r) => acc + r.completionPct, 0);
+    return Number((sum / rows.length).toFixed(1));
+  }, [rows]);
+
+  const totalCompleted = useMemo(() => rows.reduce((acc, r) => acc + r.completed, 0), [rows]);
+  const totalTarget = useMemo(() => rows.reduce((acc, r) => acc + r.target, 0), [rows]);
+  const achievedCount = useMemo(() => rows.filter((r) => r.status === 'Achieved').length, [rows]);
+
+  const barColor = (status: MonthlyKpiTarget['status']) => {
+    if (status === 'Achieved') return '#00C26B';
+    if (status === 'On Track') return '#3B5BDB';
+    return '#F59E0B';
+  };
+
+  const statusTextClass = (status: MonthlyKpiTarget['status']) => {
+    if (status === 'Achieved') return 'text-[#15803D]';
+    if (status === 'On Track') return 'text-[#3B5BDB]';
+    return 'text-[#B45309]';
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <ChartToolbar
+          measureOptions={[
+            { value: 'monthly', label: 'Monthly Target' },
+            { value: 'branch', label: 'By Branch' },
+          ]}
+          selectedMeasure={measure}
+          onMeasureChange={(v) => setMeasure(v as 'monthly' | 'branch')}
+          chartType={chartType}
+          onChartTypeChange={onChartTypeChange}
+          availableModes={['horizontal', 'bar', 'line', 'table']}
+        />
+
+        {/* Compact Summary Strip (unboxed typography with separators) */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs mb-3">
+          <div>
+            <span className="text-slate-500">Avg. Completion </span>
+            <span className="font-bold text-slate-900 tabular-nums font-mono">
+              {avgCompletion.toFixed(1)}%
+            </span>
+          </div>
+          <span className="text-slate-200 hidden sm:inline" aria-hidden="true">|</span>
+          <div>
+            <span className="text-slate-500">Completed </span>
+            <span className="font-semibold text-slate-800 tabular-nums font-mono">
+              {totalCompleted.toLocaleString()} / {totalTarget.toLocaleString()}
+            </span>
+          </div>
+          <span className="text-slate-200 hidden sm:inline" aria-hidden="true">|</span>
+          <div>
+            <span className="text-slate-500">Targets Met </span>
+            <span className="font-semibold text-[#15803D] tabular-nums font-mono">
+              {achievedCount} / {rows.length}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {chartType === 'table' ? (
+        <div className="overflow-x-auto border border-slate-100 rounded-xl">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-600 border-b border-slate-100">
+              <tr>
+                <th className="py-2.5 px-3 font-semibold">{measure === 'monthly' ? 'Month' : 'Branch'}</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Completed</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Target</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Rate</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Goal</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((r) => (
+                <tr key={r.id} className="hover:bg-slate-50">
+                  <td className="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">{r.label}</td>
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700">{r.completed.toLocaleString()}</td>
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-500">{r.target.toLocaleString()}</td>
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">{r.completionPct.toFixed(1)}%</td>
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-500">{r.targetPct}%</td>
+                  <td className={`py-2.5 px-3 text-right font-semibold whitespace-nowrap ${statusTextClass(r.status)}`}>
+                    {r.status}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : chartType === 'bar' ? (
+        <div style={{ height }} className="w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+              <Tooltip
+                formatter={(val: unknown) => [`${val}%`, 'Completion']}
+                contentStyle={{ borderRadius: 10, border: '1px solid #E2E8F0', fontSize: 12 }}
+              />
+              <Bar dataKey="completionPct" radius={[6, 6, 0, 0]} maxBarSize={42}>
+                {rows.map((entry) => (
+                  <Cell key={entry.id} fill={barColor(entry.status)} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      ) : chartType === 'line' ? (
+        <div style={{ height }} className="w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={rows} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
+              <YAxis domain={[70, 100]} unit="%" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+              <Tooltip
+                formatter={(val: unknown, name: unknown) => [`${val}%`, name === 'completionPct' ? 'Actual' : 'Target']}
+                contentStyle={{ borderRadius: 10, border: '1px solid #E2E8F0', fontSize: 12 }}
+              />
+              <Line type="monotone" dataKey="completionPct" name="Actual" stroke="#3B5BDB" strokeWidth={2.5} dot={{ r: 4, fill: '#3B5BDB' }} />
+              <Line type="monotone" dataKey="targetPct" name="Target" stroke="#94A3B8" strokeWidth={1.75} strokeDasharray="5 4" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-1">
+          {rows.map((item) => {
+            const pct = Math.min(100, Math.max(0, item.completionPct));
+            return (
+              <div key={item.id} className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[12.5px] font-semibold text-slate-800 truncate">
+                    {item.label}
+                  </span>
+                  <div className="flex items-baseline gap-2 shrink-0">
+                    <span className="text-[13px] font-bold text-slate-900 tabular-nums font-mono">
+                      {pct.toFixed(1)}%
+                    </span>
+                    <span className={`text-[11px] font-semibold ${statusTextClass(item.status)}`}>
+                      {item.status}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress bar with vertical KPI target marker */}
+                <div
+                  className="relative h-2.5 w-full rounded-full bg-slate-100 overflow-visible"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`${item.label} inspection completion rate`}
+                >
+                  <div
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{ width: `${pct}%`, backgroundColor: barColor(item.status) }}
+                  />
+                  <span
+                    className="absolute top-[-3px] bottom-[-3px] w-[2px] bg-slate-700/75 rounded-full pointer-events-none"
+                    style={{ left: `${Math.min(100, item.targetPct)}%` }}
+                    title={`Target: ${item.targetPct}%`}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="tabular-nums font-mono">
+                    {item.completed.toLocaleString()} / {item.target.toLocaleString()} inspections
+                  </span>
+                  <span className="tabular-nums font-mono">
+                    Target {item.targetPct}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Subtle legend matching other dashboard widgets */}
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-4 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-[2px] bg-[#00C26B]" />
+          Achieved
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-[2px] bg-[#3B5BDB]" />
+          On Track
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-[2px] bg-[#F59E0B]" />
+          Watch
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-[2px] h-3 bg-slate-700/75 rounded-full" />
+          Monthly Goal Marker
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export const WIDGET_METADATA: Record<
   WidgetId,
   { title: string; icon: React.ReactNode; defaultPage: string }
@@ -1105,5 +1331,10 @@ export const WIDGET_METADATA: Record<
     title: 'Data Kondisi Alat Grup',
     icon: <BarChart3 className="w-4 h-4" />,
     defaultPage: 'inspection-monitoring-pm',
+  },
+  'kpi-target': {
+    title: 'KPI Target Inspeksi Bulanan',
+    icon: <Target className="w-4 h-4" />,
+    defaultPage: 'kpi',
   },
 };
